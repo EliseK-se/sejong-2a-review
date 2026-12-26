@@ -285,7 +285,7 @@ function speakCard(i){
   if(!done && !noMic){
     const msg=el('p','sub'); msg.setAttribute('role','status');
     const b=mini('🎤 눌러서 말하기',()=>{if(rec&&rec.btn===b) rec.stop(); else listen(i,b,msg)}); b.classList.add('mic'); box.appendChild(b); box.appendChild(msg);
-  } else if(!done) box.appendChild(mini('다 말했어요 · 모범 답 보기',()=>{picks()[id]=1; save(); redraw(id,()=>speakCard(i))}));
+  } else if(!done){ if(!window.claude) box.appendChild(el('p','sub','이 화면에서는 마이크를 쓸 수 없어요. 아이폰은 Safari, 안드로이드는 Chrome에서 열면 말하기를 채점할 수 있어요.')); box.appendChild(mini('다 말했어요 · 모범 답 보기',()=>{picks()[id]=1; save(); redraw(id,()=>speakCard(i))})); }
   if(done && heard){
     const fb=verdict(box, done===1, '');
     fb.firstChild.textContent=done===1?'선생님 · 잘 말했어요':'선생님 · 다시 해 볼까요?';
@@ -505,8 +505,8 @@ function report(){
     if(i===2) L.l.forEach((x,k)=>{if(p['au'+k]&&p['au'+k]!==x[3]) wrong.push('듣기 '+(k+1))});
     if(i===3) L.r.forEach((x,k)=>{if(p['r'+k]&&p['r'+k]!==x[2]) wrong.push('읽기 '+(k+1))});
     if(wrong.length) out.push('틀린 문제: '+wrong.join(', '));
-    if(i===2) L.s.forEach((x,k)=>{if(p['s'+k]&&d['hs'+k]) out.push('말하기 '+(k+1)+' ('+(p['s'+k]===1?'맞음':'다시')+'): '+d['hs'+k])});
-    if(i===3) L.w.forEach((x,k)=>{if(d['wr'+k]) out.push('쓰기 '+(k+1)+': '+d['wr'+k])});
+    if(i===2) L.s.forEach((x,k)=>{if(p['s'+k]&&d['hs'+k]) out.push('말하기 '+(k+1)+' ('+(p['s'+k]===1?'맞음':'다시')+') 질문: '+x[0]+' → '+d['hs'+k])});
+    if(i===3) L.w.forEach((x,k)=>{if(d['wr'+k]) out.push('쓰기 '+(k+1)+' '+({T:'번역',Q:'질문',A:'대답'})[x[0]]+': '+x[1]+' → '+d['wr'+k])});
   });
   state.stage=keep;
   return out.join('\n');
