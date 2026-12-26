@@ -118,7 +118,7 @@ a.act{display:inline-block;text-decoration:none;margin-top:10px}
   <section class="q" id="report" aria-labelledby="rh">
     <h3 id="rh" style="margin-top:0">선생님께 결과 보내기</h3>
     <input id="who" autocomplete="name" placeholder="내 이름" aria-label="내 이름">
-    <a class="act main" id="send" href="https://docs.google.com/forms/d/e/1FAIpQLSc4XL47tbyXBEdl2lES-OKMlqB66CRIdA_JJQ5BPYgx0Umy7w/viewform" target="_blank" rel="noopener">선생님께 보내기</a>
+    <a class="act main" id="send" href="https://docs.google.com/forms/d/e/1FAIpQLSfncncntaFqZDWT6QSTHNhynki7TpWENBJ89RK9XH4ExXPToA/viewform" target="_blank" rel="noopener">선생님께 보내기</a>
     <p class="sub" id="copied" role="status"></p>
   </section>
 </main>
@@ -474,8 +474,8 @@ function end(){
   if(state.stage<3) box.appendChild(button('다음: '+STAGES[state.stage+1].n, true, ()=>go(state.cur,state.stage+1)));
   else if(ONLY===null && state.cur<DATA.length-1) box.appendChild(button((state.cur===11?'총복습':(state.cur+2)+'과')+' 시작', true, ()=>go(state.cur+1,0)));
 }
-const FORM='https://docs.google.com/forms/d/e/1FAIpQLSc4XL47tbyXBEdl2lES-OKMlqB66CRIdA_JJQ5BPYgx0Umy7w/viewform';
-const F_NAME='entry.435770102', F_LESSON='entry.1635525248', F_RESULT='entry.281249177';
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSfncncntaFqZDWT6QSTHNhynki7TpWENBJ89RK9XH4ExXPToA/viewform';
+const F_NAME='entry.904926374', F_LESSON='entry.1339610877', F_RESULT='entry.1047485128';
 function report(){
   const L=DATA[state.cur], p=picks(), d=drafts(), out=[];
   const keep=state.stage;
