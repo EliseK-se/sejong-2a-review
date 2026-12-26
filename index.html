@@ -96,6 +96,7 @@ a.act{display:inline-block;text-decoration:none;margin-top:10px}
 .pair.sel{border-color:var(--accent);background:var(--tint)}.pair.ok{background:var(--okbg);border-color:var(--ok)}.pair.no{background:var(--nobg);border-color:var(--no)}
 .pmsg{margin:8px 14px 0;font-size:.86rem;color:var(--sub);min-height:1.2em}
 .gap.short{min-width:4.5em}
+.tabs[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -141,6 +142,8 @@ function picks(){return state.ans[state.cur] || (state.ans[state.cur] = {})}
 function drafts(){return state.txt[state.cur] || (state.txt[state.cur] = {})}
 function blank(s){return s.replaceAll('(   )','(\u00a0\u00a0\u00a0\u00a0)').replaceAll('___','_____')}
 function norm(s){return String(s).normalize('NFC').replace(/[\s.,!?'"‘’“”~]/g,'')}
+/* ?lesson=3 처럼 열면 그 과만 보여요(선생님이 과별로 보내는 링크). */
+const ONLY=(()=>{const v=new URLSearchParams(location.search).get('lesson'); if(v==='review') return 12; const n=Number(v); return Number.isInteger(n)&&n>=1&&n<=12 ? n-1 : null})();
 function hashFor(i){return i===12 ? 'review' : 'lesson-'+(i+1)}
 function fromHash(){const h=location.hash.slice(1); for(let i=0;i<DATA.length;i++) if(h===hashFor(i)) return i; return null}
 
@@ -469,7 +472,7 @@ function end(){
   }));
   if(c.done) box.appendChild(button('이 단계 처음부터', false, ()=>{c.ids.forEach(id=>{delete picks()[id]; delete picks()['x'+id]; delete drafts()[id]}); save(); render(); window.scrollTo(0,0)}));
   if(state.stage<3) box.appendChild(button('다음: '+STAGES[state.stage+1].n, true, ()=>go(state.cur,state.stage+1)));
-  else if(state.cur<DATA.length-1) box.appendChild(button((state.cur===11?'총복습':(state.cur+2)+'과')+' 시작', true, ()=>go(state.cur+1,0)));
+  else if(ONLY===null && state.cur<DATA.length-1) box.appendChild(button((state.cur===11?'총복습':(state.cur+2)+'과')+' 시작', true, ()=>go(state.cur+1,0)));
 }
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSc4XL47tbyXBEdl2lES-OKMlqB66CRIdA_JJQ5BPYgx0Umy7w/viewform';
 const F_NAME='entry.435770102', F_LESSON='entry.1635525248', F_RESULT='entry.281249177';
@@ -527,14 +530,15 @@ function start(data){
     const s=data && data.ans ? data : JSON.parse(localStorage.getItem(KEY));
     if(s && s.ans && DATA[s.cur]) state={cur:s.cur, stage:s.stage||0, ans:s.ans, txt:s.txt||{}, name:s.name||''};
   }catch(e){}
-  const h=fromHash(); if(h!==null && h!==state.cur){state.cur=h; state.stage=0}
+  const h=ONLY!==null?ONLY:fromHash(); if(h!==null && h!==state.cur){state.cur=h; state.stage=0}
+  if(ONLY!==null) $('tabs').hidden=true;
   DATA.forEach((L,i)=>{const b=el('button',null,L.n); b.type='button'; b.addEventListener('click',()=>go(i,0)); $('tabs').appendChild(b)});
   STAGES.forEach((s,i)=>{const b=el('button'); b.type='button'; b.addEventListener('click',()=>go(state.cur,i)); $('stages').appendChild(b)});
   sendSetup(); render();
   let back=null; try{back=sessionStorage.getItem('mic-back'); sessionStorage.removeItem('mic-back')}catch(e){}
   if(back && $('q-'+back)) setTimeout(()=>$('q-'+back).scrollIntoView({block:'center'}),50);
 }
-window.addEventListener('hashchange',()=>{const h=fromHash(); if(h!==null && h!==state.cur) go(h,0)});
+window.addEventListener('hashchange',()=>{if(ONLY!==null) return; const h=fromHash(); if(h!==null && h!==state.cur) go(h,0)});
 window.claude?.hot?.snapshot(()=>state);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>
