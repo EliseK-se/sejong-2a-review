@@ -63,6 +63,7 @@ h3{font-size:.95rem;margin:18px 14px 6px}
 .mini{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;font-weight:700;font-size:.86rem}
 .mini.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .q>.mini{margin:10px 14px 0;background:var(--accent);color:#fff;border-color:var(--accent)}
+.q>.mini.mic.on{background:#c0392b;border-color:#c0392b}
 .q>.reveal+.mini{background:transparent;color:var(--ink);border-color:var(--line);margin-left:58px}
 .play{width:76px;height:76px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
 .wave{display:flex;align-items:center;gap:4px;height:30px}
@@ -241,24 +242,40 @@ function listenCard(i){
 /* 말하기 자동 채점: 휴대폰 브라우저의 음성 인식을 써요. Claude 앱·아티팩트 안에서는 마이크를 쓸 수 없어 버튼을 숨겨요. */
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
 let noMic=!Rec||!!window.claude, rec=null;
-function stopRec(){if(rec){rec.onresult=rec.onerror=rec.onend=null; try{rec.abort()}catch(e){} rec=null}}
+function stopRec(){if(rec){const c=rec; rec=null; c.cancel()}}
+/* 휴대폰(특히 아이폰)은 말이 끝나도 인식이 안 멈출 때가 있어서 끝내기 버튼과 자동 멈춤을 둬요. */
 function listen(i, btn, msg){
   const id='s'+i, [rx,hint]=DATA[state.cur].sr[i];
   stopTrack(); if(window.speechSynthesis) speechSynthesis.cancel(); stopRec();
-  const r=new Rec(); rec=r; r.lang='ko-KR'; r.interimResults=false; r.maxAlternatives=3;
-  let got=false; btn.textContent='듣고 있어요…'; btn.disabled=true; msg.textContent='';
-  const reset=text=>{if(rec!==r) return; rec=null; btn.textContent='🎤 눌러서 말하기'; btn.disabled=false; msg.textContent=text};
-  r.onresult=e=>{
-    const alts=[...e.results[0]].map(a=>a.transcript); got=true;
+  const r=new Rec(); r.lang='ko-KR'; r.interimResults=true; r.maxAlternatives=3;
+  let alts=[], over=false, quiet=null, limit=null, wait=null;
+  const clear=()=>{over=true; clearTimeout(quiet); clearTimeout(limit); clearTimeout(wait); r.onresult=r.onerror=r.onend=null; try{r.abort()}catch(e){}};
+  const idle=text=>{btn.textContent='🎤 눌러서 말하기'; btn.classList.remove('on'); btn.disabled=false; msg.textContent=text};
+  const finish=()=>{
+    if(over) return; clear(); if(rec===me) rec=null;
+    if(!alts.length){idle('잘 안 들렸어요. 다시 눌러 말해 보세요.'); return}
     const hit=alts.find(x=>new RegExp(rx).test(norm(x)));
-    drafts()['h'+id]=hit||alts[0]; picks()[id]=hit?1:2; rec=null; save(); redraw(id,()=>speakCard(i));
+    drafts()['h'+id]=hit||alts[0]; picks()[id]=hit?1:2; save(); redraw(id,()=>speakCard(i));
+  };
+  const stop=()=>{
+    if(over) return; btn.textContent='확인하고 있어요…'; btn.disabled=true; clearTimeout(quiet);
+    try{r.stop()}catch(e){}
+    wait=setTimeout(finish,1500);
+  };
+  const me={btn, stop, cancel:()=>{if(!over){clear(); idle('')}}}; rec=me;
+  btn.textContent='■ 말하기 끝내기'; btn.classList.add('on'); msg.textContent='듣고 있어요. 다 말했으면 끝내기를 누르세요.';
+  r.onresult=e=>{
+    const all=[...e.results], head=all.slice(0,-1).map(x=>x[0].transcript).join('');
+    alts=[...all[all.length-1]].map(a=>(head+a.transcript).trim()).filter(Boolean);
+    clearTimeout(quiet); quiet=setTimeout(stop,3000);
   };
   r.onerror=e=>{
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){noMic=true; rec=null; redraw(id,()=>speakCard(i)); return}
-    got=true; reset('잘 안 들렸어요. 다시 눌러 말해 보세요.');
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){noMic=true; clear(); rec=null; redraw(id,()=>speakCard(i)); return}
+    finish();
   };
-  r.onend=()=>{if(!got) reset('잘 안 들렸어요. 다시 눌러 말해 보세요.')};
-  try{r.start()}catch(e){reset('잘 안 들렸어요. 다시 눌러 말해 보세요.')}
+  r.onend=finish;
+  limit=setTimeout(stop,30000);
+  try{r.start()}catch(e){finish()}
 }
 function speakCard(i){
   const [q,model,mmn]=DATA[state.cur].s[i], id='s'+i, box=shell(id,'말하기 '+(i+1)), done=picks()[id], heard=drafts()['h'+id];
@@ -267,7 +284,7 @@ function speakCard(i){
   const rev=el('div','reveal'); rev.appendChild(el('span','who','선생님 · 모범 답')); lines(rev,model,mmn); rev.appendChild(mini('모범 답 듣기',()=>speak(model))); rev.hidden=!done;
   if(!done && !noMic){
     const msg=el('p','sub'); msg.setAttribute('role','status');
-    const b=mini('🎤 눌러서 말하기',()=>listen(i,b,msg)); b.classList.add('mic'); box.appendChild(b); box.appendChild(msg);
+    const b=mini('🎤 눌러서 말하기',()=>{if(rec&&rec.btn===b) rec.stop(); else listen(i,b,msg)}); b.classList.add('mic'); box.appendChild(b); box.appendChild(msg);
   } else if(!done) box.appendChild(mini('다 말했어요 · 모범 답 보기',()=>{picks()[id]=1; save(); redraw(id,()=>speakCard(i))}));
   if(done && heard){
     const fb=verdict(box, done===1, '');
